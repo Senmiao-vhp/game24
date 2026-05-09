@@ -462,13 +462,25 @@
 
         function generateNumbers() {
             const rand = seededRandom(currentLevel * 9973);
+            let maxNum;
+            
+            if (currentLevel <= 20) {
+                maxNum = 9;
+            } else if (currentLevel <= 50) {
+                maxNum = 13;
+            } else if (currentLevel <= 100) {
+                maxNum = 19;
+            } else {
+                maxNum = 29;
+            }
+            
             let numbers;
             do {
                 numbers = [
-                    Math.floor(rand() * 99) + 1,
-                    Math.floor(rand() * 99) + 1,
-                    Math.floor(rand() * 99) + 1,
-                    Math.floor(rand() * 99) + 1
+                    Math.floor(rand() * maxNum) + 1,
+                    Math.floor(rand() * maxNum) + 1,
+                    Math.floor(rand() * maxNum) + 1,
+                    Math.floor(rand() * maxNum) + 1
                 ];
             } while (!hasSolution(numbers));
             return numbers;
