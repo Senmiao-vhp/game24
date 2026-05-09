@@ -1,0 +1,6 @@
+node_modules/
+*.log
+db.json
+ngrok.zip
+ngrok.exe
+.DS_Store

@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>24点游戏</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .login-container, .game-container {
+            background: white;
+            border-radius: 24px;
+            padding: 50px;
+            box-shadow: 0 25px 70px rgba(0,0,0,0.35);
+            max-width: 600px;
+            width: 100%;
+            text-align: center;
+        }
+        .login-container h1 { color: #667eea; margin-bottom: 35px; font-size: 36px; }
+        .login-container input {
+            width: 100%;
+            padding: 20px 25px;
+            font-size: 22px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            outline: none;
+            margin-bottom: 20px;
+            transition: border-color 0.3s;
+        }
+        .login-container input:focus { border-color: #667eea; }
+        .btn-row { display: flex; gap: 15px; margin-bottom: 20px; }
+        .btn-row button {
+            flex: 1;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .btn-row button:hover { transform: translateY(-2px); }
+        .leaderboard-btn {
+            width: 100%;
+            padding: 16px;
+            background: #f8f9fa;
+            color: #667eea;
+            border: 2px solid #667eea;
+            border-radius: 12px;
+            font-size: 20px;
+            cursor: pointer;
+        }
+        .user-list { margin-top: 25px; }
+        .user-list h3 { color: #666; margin-bottom: 12px; font-size: 18px; }
+        .user-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 18px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            cursor: pointer;
+        }
+        .user-item:hover { background: #e9ecef; }
+        .user-name { font-weight: bold; color: #333; font-size: 16px; }
+        .user-level { color: #667eea; font-size: 16px; }
+        .logout-btn {
+            padding: 8px 16px;
+            background: #f8f9fa;
+            color: #666;
+            border: none;
+            border-radius: 20px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        .level { font-size: 30px; font-weight: bold; color: #667eea; }
+        .show-answer-btn {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            font-size: 18px;
+            cursor: pointer;
+        }
+        .cards-container { display: flex; justify-content: space-around; margin-bottom: 40px; min-height: 150px; }
+        .card {
+            width: 140px;
+            height: 200px;
+            background: linear-gradient(145deg, #667eea 0%, #764ba2 100%);
+            border-radius: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-size: 60px;
+            font-weight: bold;
+            box-shadow: 0 12px 35px rgba(102,126,234,0.5);
+            cursor: pointer;
+            border: 4px solid transparent;
+            transition: transform 0.2s;
+        }
+        .card .fraction {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-size: 40px;
+        }
+        .card .fraction .num {
+            border-bottom: 3px solid white;
+            padding-bottom: 6px;
+            margin-bottom: 6px;
+        }
+        .card .fraction .den {
+            padding-top: 6px;
+        }
+        .card:hover { transform: scale(1.05); }
+        .card.selected { border-color: #ffd700; box-shadow: 0 0 0 6px rgba(255,215,0,0.4); transform: scale(1.05); }
+        .card.empty { opacity: 0.3; background: #e0e0e0; }
+        .operators-container { display: flex; justify-content: center; gap: 25px; margin-bottom: 35px; }
+        .operator-card {
+            width: 100px;
+            height: 100px;
+            background: #f8f9fa;
+            border-radius: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 44px;
+            font-weight: bold;
+            color: #495057;
+            cursor: pointer;
+            border: 3px solid #dee2e6;
+            transition: transform 0.2s;
+        }
+        .operator-card:hover:not(.disabled) { transform: scale(1.05); }
+        .operator-card.selected { background: linear-gradient(145deg, #667eea 0%, #764ba2 100%); color: white; }
+        .operator-card.disabled { opacity: 0.4; cursor: not-allowed; }
+        .result { text-align: center; margin-bottom: 25px; font-size: 28px; font-weight: bold; min-height: 40px; }
+        .result.success { color: #11998e; }
+        .result.error { color: #f5576c; }
+        .answer-display { display: none; background: #f8f9fa; border-radius: 15px; padding: 24px; margin-bottom: 25px; text-align: center; }
+        .answer-display.show { display: block; }
+        .action-buttons { display: flex; gap: 20px; }
+        .btn {
+            flex: 1;
+            padding: 16px;
+            border: none;
+            border-radius: 12px;
+            font-size: 20px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .btn-primary { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+        .btn-success { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); color: white; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .current-user { font-size: 16px; color: #888; margin-bottom: 12px; text-align: right; }
+        
+        #leaderboardModal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        #leaderboardModal > div {
+            background: white;
+            border-radius: 24px;
+            padding: 40px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
+        .modal-header h2 { font-size: 28px; color: #667eea; }
+        .modal-header button { font-size: 28px; background: none; border: none; cursor: pointer; color: #999; }
+
+        @media (max-width: 650px) {
+            .login-container, .game-container {
+                padding: 30px;
+                max-width: 100%;
+            }
+            .card {
+                width: 70px;
+                height: 90px;
+                font-size: 32px;
+            }
+            .operator-card {
+                width: 60px;
+                height: 60px;
+                font-size: 28px;
+            }
+            .operators-container { gap: 12px; }
+            .cards-container { min-height: 100px; }
+        }
+    </style>
+</head>
+<body>
+    <div id="loginScreen" class="login-container">
+        <h1>🎮 24点游戏</h1>
+        <input type="text" id="usernameInput" placeholder="用户名">
+        <input type="password" id="passwordInput" placeholder="密码">
+        <div class="btn-row">
+            <button onclick="login()">登录</button>
+            <button onclick="register()">注册</button>
+        </div>
+        <button class="leaderboard-btn" onclick="showLeaderboard()">🏆 排行榜</button>
+        <div class="user-list" id="userList">
+            <h3>已有用户:</h3>
+        </div>
+    </div>
+
+    <div id="leaderboardModal">
+        <div>
+            <div class="modal-header">
+                <h2>🏆 排行榜</h2>
+                <button onclick="closeLeaderboard()">&times;</button>
+            </div>
+            <div id="leaderboardContent"></div>
+        </div>
+    </div>
+
+    <div id="gameScreen" class="game-container" style="display: none;">
+        <div class="current-user" id="currentUser"></div>
+        <div class="header">
+            <div class="level">关卡 1</div>
+            <div style="display: flex; gap: 10px;">
+                <button class="show-answer-btn" onclick="showAnswer()">答案</button>
+                <button class="logout-btn" onclick="logout()">退出</button>
+            </div>
+        </div>
+        <div class="cards-container" id="cards">
+            <div class="card" data-index="0">?</div>
+            <div class="card" data-index="1">?</div>
+            <div class="card" data-index="2">?</div>
+            <div class="card" data-index="3">?</div>
+        </div>
+        <div class="operators-container">
+            <div class="operator-card disabled" data-op="+">+</div>
+            <div class="operator-card disabled" data-op="-">-</div>
+            <div class="operator-card disabled" data-op="*">×</div>
+            <div class="operator-card disabled" data-op="/">÷</div>
+        </div>
+        <div class="answer-display" id="answerDisplay">
+            <div style="font-weight: bold; margin-bottom: 8px;">标准答案</div>
+            <div id="answerText"></div>
+        </div>
+        <div class="result" id="result"></div>
+        <div class="action-buttons">
+            <button class="btn btn-primary" onclick="resetGame()">重置</button>
+            <button class="btn btn-success" onclick="nextLevel()" id="nextBtn" disabled>下一关</button>
+        </div>
+    </div>
+
+    <script>
+        let currentNumbers = [];
+        let originalNumbers = [];
+        let currentAnswer = "";
+        let currentLevel = 1;
+        let selectedNumber = null;
+        let selectedOperator = null;
+        let currentUser = null;
+        let isAdmin = false;
+
+        class Fraction {
+            constructor(numerator, denominator = 1) {
+                if (denominator === 0) throw new Error('分母不能为0');
+                let g = this.gcd(Math.abs(numerator), Math.abs(denominator));
+                this.numerator = numerator / g;
+                this.denominator = denominator / g;
+                if (this.denominator < 0) {
+                    this.numerator = -this.numerator;
+                    this.denominator = -this.denominator;
+                }
+            }
+
+            gcd(a, b) {
+                return b === 0 ? a : this.gcd(b, a % b);
+            }
+
+            add(other) {
+                const newDenominator = this.denominator * other.denominator;
+                const newNumerator = this.numerator * other.denominator + other.numerator * this.denominator;
+                return new Fraction(newNumerator, newDenominator);
+            }
+
+            subtract(other) {
+                const newDenominator = this.denominator * other.denominator;
+                const newNumerator = this.numerator * other.denominator - other.numerator * this.denominator;
+                return new Fraction(newNumerator, newDenominator);
+            }
+
+            multiply(other) {
+                return new Fraction(this.numerator * other.numerator, this.denominator * other.denominator);
+            }
+
+            divide(other) {
+                return new Fraction(this.numerator * other.denominator, this.denominator * other.numerator);
+            }
+        }
+
+        const API_URL = '/api';
+
+        async function login() {
+            const username = document.getElementById('usernameInput').value.trim();
+            const password = document.getElementById('passwordInput').value.trim();
+            if (!username) { alert('请输入用户名'); return; }
+            if (!password) { alert('请输入密码'); return; }
+
+            try {
+                const response = await fetch(`${API_URL}/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+                const data = await response.json();
+                
+                if (response.ok) {
+                    currentUser = username;
+                    currentLevel = data.user.level;
+                    isAdmin = username === 'admin';
+                    localStorage.setItem('game24_currentUser', username);
+                    document.getElementById('loginScreen').style.display = 'none';
+                    document.getElementById('gameScreen').style.display = 'block';
+                    document.getElementById('currentUser').textContent = isAdmin ? `管理员: ${username}` : `用户: ${username}`;
+                    document.querySelector('.level').textContent = `关卡 ${currentLevel}`;
+                    document.getElementById('passwordInput').value = '';
+                    initGame();
+                    updateAnswerButton();
+                } else {
+                    alert(data.message);
+                }
+            } catch (err) {
+                alert('网络错误，请检查服务器是否运行');
+            }
+        }
+
+        async function register() {
+            const username = document.getElementById('usernameInput').value.trim();
+            const password = document.getElementById('passwordInput').value.trim();
+            if (!username) { alert('请输入用户名'); return; }
+            if (!password) { alert('请输入密码'); return; }
+
+            try {
+                const response = await fetch(`${API_URL}/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+                const data = await response.json();
+                
+                if (response.ok) {
+                    alert('注册成功！');
+                    document.getElementById('passwordInput').value = '';
+                } else {
+                    alert(data.message);
+                }
+            } catch (err) {
+                alert('网络错误，请检查服务器是否运行');
+            }
+        }
+
+        function logout() {
+            currentUser = null;
+            localStorage.removeItem('game24_currentUser');
+            document.getElementById('gameScreen').style.display = 'none';
+            document.getElementById('loginScreen').style.display = 'block';
+            document.getElementById('usernameInput').value = '';
+            document.getElementById('passwordInput').value = '';
+        }
+
+        async function autoLogin() {
+            const savedUser = localStorage.getItem('game24_currentUser');
+            if (savedUser) {
+                try {
+                    const response = await fetch(`${API_URL}/user/${savedUser}`);
+                    const data = await response.json();
+                    
+                    if (response.ok) {
+                        currentUser = savedUser;
+                        currentLevel = data.level;
+                        isAdmin = savedUser === 'admin';
+                        document.getElementById('loginScreen').style.display = 'none';
+                        document.getElementById('gameScreen').style.display = 'block';
+                        document.getElementById('currentUser').textContent = isAdmin ? `管理员: ${savedUser}` : `用户: ${savedUser}`;
+                        document.querySelector('.level').textContent = `关卡 ${currentLevel}`;
+                        initGame();
+                        updateAnswerButton();
+                        return;
+                    }
+                } catch (err) {
+                    console.log('自动登录失败:', err);
+                }
+            }
+        }
+
+        async function showLeaderboard() {
+            try {
+                const response = await fetch(`${API_URL}/leaderboard`);
+                const sortedUsers = await response.json();
+                
+                const content = document.getElementById('leaderboardContent');
+                if (sortedUsers.length === 0) {
+                    content.innerHTML = '<p style="text-align: center; color: #999;">暂无用户</p>';
+                } else {
+                    content.innerHTML = sortedUsers.map((user, index) => `
+                        <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px; background: ${index < 3 ? '#fff3cd' : '#f8f9fa'}; border-radius: 8px; margin-bottom: 8px;">
+                            <span>${index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `#${index + 1}`} ${user.username}</span>
+                            <span style="color: #667eea;">关卡 ${user.level}</span>
+                        </div>
+                    `).join('');
+                }
+            } catch (err) {
+                document.getElementById('leaderboardContent').innerHTML = '<p style="text-align: center; color: #999;">无法获取排行榜</p>';
+            }
+            document.getElementById('leaderboardModal').style.display = 'flex';
+        }
+
+        function closeLeaderboard() {
+            document.getElementById('leaderboardModal').style.display = 'none';
+        }
+
+        async function saveProgress() {
+            if (!currentUser) return;
+            try {
+                await fetch(`${API_URL}/update-level`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username: currentUser, level: currentLevel })
+                });
+            } catch (err) {
+                console.log('保存进度失败:', err);
+            }
+        }
+
+        function seededRandom(seed) {
+            let s = seed;
+            return function() {
+                s = Math.sin(s) * 10000;
+                return s - Math.floor(s);
+            };
+        }
+
+        function generateNumbers() {
+            const rand = seededRandom(currentLevel * 9973);
+            let numbers;
+            do {
+                numbers = [
+                    Math.floor(rand() * 99) + 1,
+                    Math.floor(rand() * 99) + 1,
+                    Math.floor(rand() * 99) + 1,
+                    Math.floor(rand() * 99) + 1
+                ];
+            } while (!hasSolution(numbers));
+            return numbers;
+        }
+
+        function solve24(numbers) {
+            if (numbers.length === 1) return Math.abs(numbers[0] - 24) < 1e-6;
+            for (let i = 0; i < numbers.length; i++) {
+                for (let j = 0; j < numbers.length; j++) {
+                    if (i === j) continue;
+                    const a = numbers[i], b = numbers[j];
+                    const rest = numbers.filter((_, k) => k !== i && k !== j);
+                    if (solve24([a + b, ...rest])) return true;
+                    if (solve24([a - b, ...rest])) return true;
+                    if (solve24([a * b, ...rest])) return true;
+                    if (b !== 0 && solve24([a / b, ...rest])) return true;
+                }
+            }
+            return false;
+        }
+
+        function hasSolution(numbers) {
+            const perms = permute(numbers);
+            for (const p of perms) if (solve24([...p])) return true;
+            return false;
+        }
+
+        function permute(arr) {
+            if (arr.length === 1) return [arr];
+            const result = [];
+            for (let i = 0; i < arr.length; i++) {
+                const rest = arr.filter((_, j) => j !== i);
+                for (const p of permute(rest)) result.push([arr[i], ...p]);
+            }
+            return result;
+        }
+
+        function findExpression(numbers) {
+            if (numbers.length === 1) return Math.abs(numbers[0][0] - 24) < 1e-6 ? numbers[0][1] : null;
+            for (let i = 0; i < numbers.length; i++) {
+                for (let j = 0; j < numbers.length; j++) {
+                    if (i === j) continue;
+                    const [aVal, aExpr] = numbers[i];
+                    const [bVal, bExpr] = numbers[j];
+                    const rest = numbers.filter((_, k) => k !== i && k !== j);
+                    let r = findExpression([[aVal + bVal, `(${aExpr} + ${bExpr})`], ...rest]);
+                    if (r) return r;
+                    r = findExpression([[aVal - bVal, `(${aExpr} - ${bExpr})`], ...rest]);
+                    if (r) return r;
+                    r = findExpression([[aVal * bVal, `(${aExpr} * ${bExpr})`], ...rest]);
+                    if (r) return r;
+                    if (Math.abs(bVal) > 1e-6) {
+                        r = findExpression([[aVal / bVal, `(${aExpr} / ${bExpr})`], ...rest]);
+                        if (r) return r;
+                    }
+                }
+            }
+            return null;
+        }
+
+        function getAnswer(numbers) {
+            const perms = permute(numbers.map(n => [n, String(n)]));
+            for (const p of perms) {
+                const expr = findExpression([...p]);
+                if (expr) return expr;
+            }
+            return null;
+        }
+
+        function initGame() {
+            currentNumbers = generateNumbers();
+            originalNumbers = [...currentNumbers];
+            currentAnswer = getAnswer(currentNumbers);
+            selectedNumber = null;
+            selectedOperator = null;
+
+            document.querySelectorAll('.card').forEach((card, index) => {
+                card.textContent = currentNumbers[index];
+                card.classList.remove('selected', 'empty');
+            });
+            document.querySelectorAll('.operator-card').forEach(op => {
+                op.classList.remove('selected');
+                op.classList.add('disabled');
+            });
+            document.getElementById('answerDisplay').classList.remove('show');
+            document.getElementById('result').textContent = '';
+            document.getElementById('result').className = 'result';
+            document.getElementById('nextBtn').disabled = true;
+        }
+
+        function handleNumberClick(index) {
+            const card = document.querySelector(`.card[data-index="${index}"]`);
+            if (card.classList.contains('empty')) return;
+
+            if (!selectedNumber) {
+                selectedNumber = { index, value: currentNumbers[index] };
+                card.classList.add('selected');
+                document.querySelectorAll('.operator-card').forEach(op => op.classList.remove('disabled'));
+            } else if (!selectedOperator) {
+                if (selectedNumber.index === index) {
+                    card.classList.remove('selected');
+                    selectedNumber = null;
+                    document.querySelectorAll('.operator-card').forEach(op => op.classList.add('disabled'));
+                } else {
+                    document.querySelector(`.card[data-index="${selectedNumber.index}"]`).classList.remove('selected');
+                    selectedNumber = { index, value: currentNumbers[index] };
+                    card.classList.add('selected');
+                }
+                return;
+            } else {
+                        if (selectedNumber.index === index) return;
+                        const secondValue = currentNumbers[index];
+                        let result;
+                        try {
+                            const num1 = selectedNumber.value instanceof Fraction ? selectedNumber.value : new Fraction(selectedNumber.value);
+                            const num2 = secondValue instanceof Fraction ? secondValue : new Fraction(secondValue);
+                            
+                            switch (selectedOperator) {
+                                case '+': result = num1.add(num2); break;
+                                case '-': result = num1.subtract(num2); break;
+                                case '*': result = num1.multiply(num2); break;
+                                case '/': result = num1.divide(num2); break;
+                            }
+                        } catch { showError('运算错误'); resetSelection(); return; }
+
+                        const firstCard = document.querySelector(`.card[data-index="${selectedNumber.index}"]`);
+                        const secondCard = document.querySelector(`.card[data-index="${index}"]`);
+                        if (result.denominator === 1) {
+                            firstCard.textContent = result.numerator;
+                        } else {
+                            firstCard.innerHTML = `<div class="fraction"><span class="num">${result.numerator}</span><span class="den">${result.denominator}</span></div>`;
+                        }
+                        secondCard.textContent = '';
+                        secondCard.classList.add('empty');
+
+                        currentNumbers[selectedNumber.index] = result;
+                        currentNumbers[index] = null;
+
+                        const win = checkWin();
+                        if (!win) {
+                            selectedNumber = { index: selectedNumber.index, value: result };
+                            firstCard.classList.add('selected');
+                            selectedOperator = null;
+                            document.querySelectorAll('.operator-card').forEach(op => {
+                                op.classList.remove('selected');
+                                op.classList.remove('disabled');
+                            });
+                        } else {
+                    resetSelection();
+                }
+            }
+        }
+
+        function handleOperatorClick(op) {
+            if (selectedOperator === op) {
+                document.querySelector(`.operator-card[data-op="${op}"]`).classList.remove('selected');
+                selectedOperator = null;
+            } else {
+                document.querySelectorAll('.operator-card').forEach(o => o.classList.remove('selected'));
+                document.querySelector(`.operator-card[data-op="${op}"]`).classList.add('selected');
+                selectedOperator = op;
+            }
+        }
+
+        function resetSelection() {
+            selectedNumber = null;
+            selectedOperator = null;
+            document.querySelectorAll('.card').forEach(card => card.classList.remove('selected'));
+            document.querySelectorAll('.operator-card').forEach(op => {
+                op.classList.remove('selected');
+                op.classList.add('disabled');
+            });
+        }
+
+        function checkWin() {
+            const validNumbers = currentNumbers.filter(n => n !== null);
+            if (validNumbers.length === 1) {
+                const value = validNumbers[0];
+                let is24 = false;
+                
+                if (value instanceof Fraction) {
+                    is24 = value.numerator === 24 && value.denominator === 1;
+                } else {
+                    is24 = Math.abs(value - 24) < 0.001;
+                }
+                
+                if (is24) {
+                    document.getElementById('result').textContent = '🎉 恭喜通关！';
+                    document.getElementById('result').className = 'result success';
+                    document.getElementById('nextBtn').disabled = false;
+                } else {
+                    document.getElementById('result').textContent = '❌ 结果不是24';
+                    document.getElementById('result').className = 'result error';
+                }
+                return true;
+            }
+            return false;
+        }
+
+        function showError(msg) {
+            document.getElementById('result').textContent = `❌ ${msg}`;
+            document.getElementById('result').className = 'result error';
+            setTimeout(() => {
+                document.getElementById('result').textContent = '';
+                document.getElementById('result').className = 'result';
+            }, 2000);
+        }
+
+        function updateAnswerButton() {
+            const answerBtn = document.querySelector('.show-answer-btn');
+            if (answerBtn) {
+                answerBtn.style.display = isAdmin ? 'block' : 'none';
+            }
+        }
+
+        function showAnswer() {
+            if (!isAdmin) {
+                alert('只有管理员才能查看答案');
+                return;
+            }
+            document.getElementById('answerText').textContent = `${currentAnswer} = 24`;
+            document.getElementById('answerDisplay').classList.add('show');
+        }
+
+        function resetGame() {
+            currentNumbers = [...originalNumbers];
+            selectedNumber = null;
+            selectedOperator = null;
+            steps = 0;
+            document.querySelectorAll('.card').forEach((card, index) => {
+                card.textContent = currentNumbers[index];
+                card.classList.remove('selected', 'empty');
+            });
+            document.querySelectorAll('.operator-card').forEach(op => {
+                op.classList.remove('selected');
+                op.classList.add('disabled');
+            });
+            document.getElementById('answerDisplay').classList.remove('show');
+            document.getElementById('result').textContent = '';
+            document.getElementById('result').className = 'result';
+            document.getElementById('nextBtn').disabled = true;
+            updateStepsInfo();
+        }
+
+        function nextLevel() {
+            currentLevel++;
+            saveProgress();
+            document.querySelector('.level').textContent = `关卡 ${currentLevel}`;
+            initGame();
+        }
+
+        document.querySelectorAll('.card').forEach(card => {
+            card.addEventListener('click', () => handleNumberClick(parseInt(card.dataset.index)));
+        });
+        document.querySelectorAll('.operator-card').forEach(op => {
+            op.addEventListener('click', () => {
+                if (!op.classList.contains('disabled')) handleOperatorClick(op.dataset.op);
+            });
+        });
+
+        autoLogin();
+    </script>
+</body>
+</html>

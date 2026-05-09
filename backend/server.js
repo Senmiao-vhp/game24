@@ -1,0 +1,135 @@
+const express = require('express');
+const fs = require('fs');
+const path = require('path');
+const cors = require('cors');
+const bcrypt = require('bcrypt');
+
+const app = express();
+const PORT = process.env.PORT || 8000;
+
+app.use(cors());
+app.use(express.json());
+
+const DB_FILE = path.join(__dirname, 'db.json');
+
+function loadDb() {
+    if (fs.existsSync(DB_FILE)) {
+        return JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
+    }
+    return { users: [] };
+}
+
+function saveDb(data) {
+    fs.writeFileSync(DB_FILE, JSON.stringify(data, null, 2));
+}
+
+app.post('/api/register', async (req, res) => {
+    try {
+        const { username, password } = req.body;
+        
+        const db = loadDb();
+        const existingUser = db.users.find(u => u.username === username);
+        
+        if (existingUser) {
+            return res.status(400).json({ message: '用户名已存在' });
+        }
+        
+        const hashedPassword = await bcrypt.hash(password, 10);
+        db.users.push({ 
+            username, 
+            password: hashedPassword, 
+            level: 1,
+            createdAt: new Date().toISOString()
+        });
+        saveDb(db);
+        
+        res.json({ message: '注册成功', user: { username, level: 1 } });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ message: '服务器错误' });
+    }
+});
+
+app.post('/api/login', async (req, res) => {
+    try {
+        const { username, password } = req.body;
+        const db = loadDb();
+        const user = db.users.find(u => u.username === username);
+        
+        if (!user) {
+            return res.status(400).json({ message: '用户不存在' });
+        }
+        
+        const isMatch = await bcrypt.compare(password, user.password);
+        if (!isMatch) {
+            return res.status(400).json({ message: '密码错误' });
+        }
+        
+        res.json({ message: '登录成功', user: { username: user.username, level: user.level } });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ message: '服务器错误' });
+    }
+});
+
+app.post('/api/update-level', (req, res) => {
+    try {
+        const { username, level } = req.body;
+        const db = loadDb();
+        const user = db.users.find(u => u.username === username);
+        
+        if (!user) {
+            return res.status(400).json({ message: '用户不存在' });
+        }
+        
+        if (level > user.level) {
+            user.level = level;
+            saveDb(db);
+            res.json({ message: '关卡更新成功', user: { username, level } });
+        } else {
+            res.json({ message: '关卡未更新', user: { username, level: user.level } });
+        }
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ message: '服务器错误' });
+    }
+});
+
+app.get('/api/leaderboard', (req, res) => {
+    try {
+        const db = loadDb();
+        const sortedUsers = [...db.users]
+            .sort((a, b) => b.level - a.level)
+            .slice(0, 50)
+            .map(u => ({ username: u.username, level: u.level }));
+        
+        res.json(sortedUsers);
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ message: '服务器错误' });
+    }
+});
+
+app.get('/api/user/:username', (req, res) => {
+    try {
+        const db = loadDb();
+        const user = db.users.find(u => u.username === req.params.username);
+        if (!user) {
+            return res.status(400).json({ message: '用户不存在' });
+        }
+        res.json({ username: user.username, level: user.level });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ message: '服务器错误' });
+    }
+});
+
+app.use(express.static(path.join(__dirname, '..')));
+
+app.get('*', (req, res) => {
+    res.sendFile(path.join(__dirname, '..', 'index.html'));
+});
+
+app.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
+});
