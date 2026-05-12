@@ -14,9 +14,11 @@ const DB_FILE = path.join(__dirname, 'db.json');
 
 function loadDb() {
     if (fs.existsSync(DB_FILE)) {
-        return JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
+        const data = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
+        if (!data.levelStars) data.levelStars = {};
+        return data;
     }
-    return { users: [] };
+    return { users: [], levelStars: {} };
 }
 
 function saveDb(data) {
@@ -89,6 +91,41 @@ app.post('/api/update-level', (req, res) => {
         } else {
             res.json({ message: '关卡未更新', user: { username, level: user.level } });
         }
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ message: '服务器错误' });
+    }
+});
+
+app.get('/api/level-stars', (req, res) => {
+    try {
+        const db = loadDb();
+        res.json(db.levelStars || {});
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ message: '服务器错误' });
+    }
+});
+
+app.post('/api/set-level-star', (req, res) => {
+    try {
+        const { level, stars } = req.body;
+        
+        if (!level || stars < 0 || stars > 5) {
+            return res.status(400).json({ message: '参数错误' });
+        }
+        
+        const db = loadDb();
+        if (!db.levelStars) db.levelStars = {};
+        
+        if (stars === 0) {
+            delete db.levelStars[level];
+        } else {
+            db.levelStars[level] = stars;
+        }
+        
+        saveDb(db);
+        res.json({ message: '设置成功', levelStars: db.levelStars });
     } catch (err) {
         console.error(err);
         res.status(500).json({ message: '服务器错误' });
