@@ -906,6 +906,14 @@
                     levelStars = data.levelStars;
                     updateStarButton();
                     document.getElementById('starPanel').style.display = 'none';
+                    
+                    if (data.sortedLevels && data.sortedLevels.length > 0) {
+                        let sortedText = '关卡按难度排序（星级由低到高）：\n';
+                        data.sortedLevels.forEach((item, index) => {
+                            sortedText += `${index + 1}. 关卡${item.level}：${'★'.repeat(item.stars)}${'☆'.repeat(5-item.stars)}\n`;
+                        });
+                        alert(sortedText);
+                    }
                 }
             } catch (err) {
                 console.log('保存星级失败:', err);

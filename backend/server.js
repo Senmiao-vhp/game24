@@ -125,7 +125,25 @@ app.post('/api/set-level-star', (req, res) => {
         }
         
         saveDb(db);
-        res.json({ message: '设置成功', levelStars: db.levelStars });
+        
+        const sortedLevels = Object.entries(db.levelStars || {})
+            .sort((a, b) => a[1] - b[1])
+            .map(item => ({ level: parseInt(item[0]), stars: item[1] }));
+        
+        res.json({ message: '设置成功', levelStars: db.levelStars, sortedLevels });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ message: '服务器错误' });
+    }
+});
+
+app.get('/api/sorted-levels', (req, res) => {
+    try {
+        const db = loadDb();
+        const sortedLevels = Object.entries(db.levelStars || {})
+            .sort((a, b) => a[1] - b[1])
+            .map(item => ({ level: parseInt(item[0]), stars: item[1] }));
+        res.json(sortedLevels);
     } catch (err) {
         console.error(err);
         res.status(500).json({ message: '服务器错误' });
