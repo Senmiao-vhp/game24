@@ -136,6 +136,7 @@ app.get('/api/leaderboard', (req, res) => {
     try {
         const db = loadDb();
         const sortedUsers = [...db.users]
+            .filter(u => u.username !== 'admin')
             .sort((a, b) => b.level - a.level)
             .slice(0, 50)
             .map(u => ({ username: u.username, level: u.level }));
