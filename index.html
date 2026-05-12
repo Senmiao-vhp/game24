@@ -273,7 +273,12 @@
     <div id="gameScreen" class="game-container" style="display: none;">
         <div class="current-user" id="currentUser"></div>
         <div class="header">
-            <div class="level">关卡 1</div>
+            <div style="display: flex; align-items: center; gap: 15px;">
+                <div class="level" id="levelDisplay">关卡 1</div>
+                <select id="levelSelect" onchange="jumpToLevel(this.value)" style="display: none; padding: 5px; font-size: 16px;">
+                    <option value="">跳转关卡</option>
+                </select>
+            </div>
             <div style="display: flex; gap: 10px;">
                 <button class="show-answer-btn" onclick="showAnswer()">答案</button>
                 <button class="show-star-btn" id="starBtn" onclick="toggleStarPanel()" style="display: none;">难度</button>
@@ -389,7 +394,11 @@
                     document.getElementById('loginScreen').style.display = 'none';
                     document.getElementById('gameScreen').style.display = 'block';
                     document.getElementById('currentUser').textContent = isAdmin ? `管理员: ${username}` : `用户: ${username}`;
-                    document.querySelector('.level').textContent = `关卡 ${currentLevel}`;
+                    document.getElementById('levelDisplay').textContent = `关卡 ${currentLevel}`;
+                    if (isAdmin) {
+                        document.getElementById('levelSelect').style.display = 'block';
+                        updateLevelSelect();
+                    }
                     document.getElementById('passwordInput').value = '';
                     initGame();
                     updateAnswerButton();
@@ -450,7 +459,11 @@
                         document.getElementById('loginScreen').style.display = 'none';
                         document.getElementById('gameScreen').style.display = 'block';
                         document.getElementById('currentUser').textContent = isAdmin ? `管理员: ${savedUser}` : `用户: ${savedUser}`;
-                        document.querySelector('.level').textContent = `关卡 ${currentLevel}`;
+                        document.getElementById('levelDisplay').textContent = `关卡 ${currentLevel}`;
+                        if (isAdmin) {
+                            document.getElementById('levelSelect').style.display = 'block';
+                            updateLevelSelect();
+                        }
                         initGame();
                         updateAnswerButton();
                         if (isAdmin) loadLevelStars();
@@ -849,9 +862,34 @@
         function nextLevel() {
             currentLevel++;
             saveProgress();
-            document.querySelector('.level').textContent = `关卡 ${currentLevel}`;
+            document.getElementById('levelDisplay').textContent = `关卡 ${currentLevel}`;
             initGame();
-            if (isAdmin) updateStarButton();
+            if (isAdmin) {
+                updateStarButton();
+                updateLevelSelect();
+            }
+        }
+
+        function jumpToLevel(level) {
+            if (!level || !isAdmin) return;
+            currentLevel = parseInt(level);
+            saveProgress();
+            document.getElementById('levelDisplay').textContent = `关卡 ${currentLevel}`;
+            initGame();
+            updateStarButton();
+        }
+
+        function updateLevelSelect() {
+            const select = document.getElementById('levelSelect');
+            if (!select || !isAdmin) return;
+            select.innerHTML = '<option value="">跳转关卡</option>';
+            for (let i = 1; i <= 200; i++) {
+                const option = document.createElement('option');
+                option.value = i;
+                option.textContent = `关卡 ${i}`;
+                if (i === currentLevel) option.selected = true;
+                select.appendChild(option);
+            }
         }
 
         document.querySelectorAll('.card').forEach(card => {
