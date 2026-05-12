@@ -697,15 +697,22 @@
         }
 
         function showHint() {
-            if (hintUsed || !currentAnswerOrder.length) return;
+            if (hintUsed || !currentAnswer) return;
             hintUsed = true;
             updateHintButton();
             
-            let hintText = '运算顺序提示：\n';
-            currentAnswerOrder.forEach((pair, index) => {
-                hintText += `第${index + 1}步：${pair[0]} 和 ${pair[1]}\n`;
-            });
-            alert(hintText);
+            const firstInner = extractFirstInnerExpression(currentAnswer);
+            if (firstInner) {
+                alert(`💡 提示：先计算 ${firstInner}`);
+            }
+        }
+
+        function extractFirstInnerExpression(expr) {
+            const match = expr.match(/\(([^()]+)\)/);
+            if (match) {
+                return match[1].trim();
+            }
+            return null;
         }
 
         function handleNumberClick(index) {
